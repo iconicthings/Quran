@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Iconic Quran MP3 - The Quran Listening App</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-1: #050b14;
+      --bg-2: #0b1524;
+      --bg-3: #111e33;
+      --glass: rgba(17, 30, 51, 0.72);
+      --accent: #d4af37;
+      --accent-2: #2dd4bf;
+      --text: #e2e8f0;
+      --text-dim: #94a3b8;
+      --border: rgba(212, 175, 55, 0.15);
+      --radius: 18px;
+      --shadow: 0 8px 32px rgba(0,0,0,0.45);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(1200px 800px at 10% -10%, #0f2e2e 0%, transparent 60%),
+                  radial-gradient(1000px 600px at 120% 10%, #1a1a2e 0%, transparent 60%),
+                  var(--bg-1);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Subtle geometric overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23d4af37' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: var(--bg-1); }
+    ::-webkit-scrollbar-thumb { background: var(--bg-3); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* Layout */
+    .app { display: flex; flex-direction: column; min-height: 100vh; max-width: 1400px; margin: 0 auto; padding: 0 20px 140px; }
+
+    /* Header */
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 24px 0 16px; position: sticky; top: 0; z-index: 50;
+      background: linear-gradient(to bottom, var(--bg-1) 60%, transparent);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), #b8941f);
+      display: grid; place-items: center; font-weight: 700; color: #000; font-size: 1.1rem;
+      box-shadow: 0 0 20px rgba(212,175,55,0.25);
+    }
+    .brand h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.3px; }
+    .brand span { font-size: 0.75rem; color: var(--text-dim); display: block; margin-top: -2px; }
+
+    .search-box {
+      position: relative; width: 320px; max-width: 100%;
+    }
+    .search-box input {
+      width: 100%; padding: 10px 14px 10px 38px; border-radius: 12px;
+      border: 1px solid var(--border); background: var(--bg-2);
+      color: var(--text); font-family: inherit; font-size: 0.9rem;
+      outline: none; transition: 0.2s;
+    }
+    .search-box input:focus { border-color: var(--accent); background: var(--bg-3); }
+    .search-box svg {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      width: 16px; height: 16px; color: var(--text-dim);
+    }
+
+    /* Reciters */
+    .reciters-section { margin: 10px 0 24px; }
+    .section-title { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 14px; }
+    .reciters {
+      display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px;
+      scrollbar-width: none;
+    }
+    .reciters::-webkit-scrollbar { display: none; }
+    .reciter {
+      flex: 0 0 auto; width: 130px; padding: 14px 10px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(12px); border-radius: var(--radius);
+      text-align: center; cursor: pointer; transition: 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .reciter::after {
+      content: ""; position: absolute; inset: 0; border-radius: inherit;
+      border: 2px solid transparent; transition: 0.25s; pointer-events: none;
+    }
+    .reciter:hover { transform: translateY(-3px); background: var(--bg-3); }
+    .reciter.active::after { border-color: var(--accent); }
+    .reciter.active { background: linear-gradient(180deg, rgba(212,175,55,0.12), var(--bg-3)); }
+    .reciter-avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      margin: 0 auto 10px;
+      background: linear-gradient(135deg, var(--bg-3), #1e293b);
+      display: grid; place-items: center; font-size: 1.3rem;
+      border: 2px solid var(--border); transition: 0.25s;
+    }
+    .reciter.active .reciter-avatar { border-color: var(--accent); box-shadow: 0 0 20px rgba(212,175,55,0.2); }
+    .reciter-name { font-size: 0.82rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .reciter-desc { font-size: 0.7rem; color: var(--text-dim); margin-top: 2px; }
+
+    /* Surah Grid */
+    .surah-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 14px;
+    }
+    .surah-card {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 16px; border-radius: 16px;
+      background: var(--glass); border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      cursor: pointer; transition: 0.2s; position: relative; overflow: hidden;
+    }
+    .surah-card:hover { border-color: rgba(212,175,55,0.35); transform: translateY(-2px); box-shadow: var(--shadow); }
+    .surah-card.playing { border-color: var(--accent-2); background: linear-gradient(90deg, rgba(45,212,191,0.08), transparent); }
+    .surah-num {
+      width: 42px; height: 42px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--bg-3), #0f172a);
+      display: grid; place-items: center; font-weight: 700; font-size: 0.9rem;
+      border: 1px solid var(--border); color: var(--accent); flex-shrink: 0;
+    }
+    .surah-info { flex: 1; min-width: 0; }
+    .surah-info h3 { font-size: 1rem; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .surah-info p { font-size: 0.78rem; color: var(--text-dim); }
+    .surah-arabic {
+      font-family: 'Amiri', serif; font-size: 1.25rem; color: var(--accent);
+      opacity: 0.9; flex-shrink: 0; min-width: 60px; text-align: right;
+    }
+    .play-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--accent); color: #000;
+      display: grid; place-items: center; flex-shrink: 0;
+      opacity: 0; transform: scale(0.8); transition: 0.2s;
+    }
+    .surah-card:hover .play-icon, .surah-card.playing .play-icon { opacity: 1; transform: scale(1); }
+
+    /* Empty state */
+    .empty { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+    .empty h2 { margin-bottom: 8px; color: var(--text); }
+
+    /* Player */
+    .player {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      background: linear-gradient(to top, #050b14 80%, rgba(5,11,20,0.9));
+      border-top: 1px solid var(--border);
+      padding: 14px 20px 22px; z-index: 100;
+      transform: translateY(100%); transition: transform 0.4s cubic-bezier(0.22,1,0.36,1);
+    }
+    .player.open { transform: translateY(0); }
+    .player-inner {
+      max-width: 1400px; margin: 0 auto;
+      display: flex; align-items: center; gap: 18px;
+    }
+    .player-track {
+      display: flex; align-items: center; gap: 14px; width: 280px; flex-shrink: 0;
+    }
+    .player-art {
+      width: 52px; height: 52px; border-radius: 12px;
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      display: grid; place-items: center; font-size: 1.4rem; flex-shrink: 0;
+    }
+    .player-meta h4 { font-size: 0.92rem; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px; }
+    .player-meta p { font-size: 0.75rem; color: var(--text-dim); }
+
+    .player-controls {
+      flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .control-btns { display: flex; align-items: center; gap: 18px; }
+    .btn {
+      background: none; border: none; color: var(--text); cursor: pointer;
+      display: grid; place-items: center; transition: 0.15s; padding: 6px;
+    }
+    .btn:hover { color: var(--accent); transform: scale(1.1); }
+    .btn-main {
+      width: 48px; height: 48px; border-radius: 50%;
+      background: var(--accent); color: #000;
+      box-shadow: 0 0 24px rgba(212,175,55,0.25);
+    }
+    .btn-main:hover { transform: scale(1.08); filter: brightness(1.1); }
+
+    .progress-area { width: 100%; max-width: 500px; display: flex; align-items: center; gap: 10px; }
+    .time { font-size: 0.7rem; color: var(--text-dim); font-variant-numeric: tabular-nums; min-width: 36px; }
+    .progress-wrap {
+      flex: 1; height: 5px; border-radius: 3px; background: var(--bg-3);
+      position: relative; cursor: pointer; overflow: hidden;
+    }
+    .progress-fill {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      border-radius: 3px; width: 0%; transition: width 0.1s linear;
+    }
+    .progress-wrap:hover .progress-fill { filter: brightness(1.2); }
+
+    .player-extras {
+      width: 220px; flex-shrink: 0; display: flex; align-items: center; justify-content: flex-end; gap: 14px;
+    }
+    .volume-wrap { display: flex; align-items: center; gap: 8px; width: 120px; }
+    .volume-slider {
+      -webkit-appearance: none; appearance: none; width: 100%; height: 4px;
+      border-radius: 2px; background: var(--bg-3); outline: none;
+    }
+    .volume-slider::-webkit-slider-thumb {
+      -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%;
+      background: var(--accent); cursor: pointer; border: 2px solid var(--bg-1);
+    }
+    .fav-btn { color: var(--text-dim); }
+    .fav-btn.active { color: #ef4444; }
+
+    /* Mobile */
+    @media (max-width: 768px) {
+      .search-box { width: 100%; margin-top: 12px; }
+      header { flex-wrap: wrap; }
+      .player-inner { flex-wrap: wrap; gap: 10px; }
+      .player-track { width: 100%; }
+      .player-controls { order: 3; width: 100%; }
+      .player-extras { order: 2; width: auto; flex: 1; justify-content: flex-end; }
+      .surah-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+<base target="_blank">
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">ٱ</div>
+      <div>
+        <h1>Iconic Quran Mp3</h1>
+        <span>Listen to the Holy Quran</span>
+      </div>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg>
+      <input type="text" id="search" placeholder="Search surah (e.g., Yasin, Rahman, Baqarah)..." autocomplete="off">
+    </div>
+  </header>
+
+  <section class="reciters-section">
+    <div class="section-title">Select Reciter</div>
+    <div class="reciters" id="reciters"></div>
+  </section>
+
+  <section>
+    <div class="section-title" id="list-title">All Surahs</div>
+    <div class="surah-grid" id="surahList"></div>
+    <div class="empty" id="empty" style="display:none">
+      <h2>No surahs found</h2>
+      <p>Try a different search term</p>
+    </div>
+  </section>
+</div>
+
+<!-- Persistent Player -->
+<div class="player" id="player">
+  <div class="player-inner">
+    <div class="player-track">
+      <div class="player-art">🎧</div>
+      <div class="player-meta">
+        <h4 id="p-title">Select a Surah</h4>
+        <p id="p-reciter">—</p>
+      </div>
+    </div>
+
+    <div class="player-controls">
+      <div class="control-btns">
+        <button class="btn" id="btn-prev" title="Previous">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg>
+        </button>
+        <button class="btn btn-main" id="btn-play">
+          <svg id="icon-play" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          <svg id="icon-pause" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+        </button>
+        <button class="btn" id="btn-next" title="Next">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+      </div>
+      <div class="progress-area">
+        <span class="time" id="curTime">0:00</span>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <span class="time" id="durTime">0:00</span>
+      </div>
+    </div>
+
+    <div class="player-extras">
+      <button class="btn fav-btn" id="btn-fav" title="Favourite">♥</button>
+      <div class="volume-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <input type="range" class="volume-slider" id="volume" min="0" max="1" step="0.05" value="1">
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="none"></audio>
+
+<script>
+  // ─── Data ───
+  const reciters = [
+    { id: 'sudais', name: 'Abdulrahman Al-Sudais', server: 'https://server11.mp3quran.net/sds/', avatar: '🕋', desc: 'Imam of Haram' },
+    { id: 'yasser', name: 'Yasser Al-Dosari', server: 'https://server11.mp3quran.net/yasser/', avatar: '🎙️', desc: 'Saudi Arabia' },
+    { id: 'luhaidan', name: 'Mohammed Al-Luhaidan', server: 'https://server8.mp3quran.net/lhdan/', avatar: '🌙', desc: 'Kuwait' },
+    { id: 'alafasy', name: 'Mishary Al-Afasy', server: 'https://server8.mp3quran.net/afs/', avatar: '📿', desc: 'Kuwait' },
+    { id: 'shuraim', name: 'Saud Al-Shuraim', server: 'https://server7.mp3quran.net/shur/', avatar: '🕋', desc: 'Imam of Haram' },
+    { id: 'basit', name: 'Abdul Basit', server: 'https://server7.mp3quran.net/basit/', avatar: '🎙️', desc: 'Egypt' },
+    { id: 'minshawi', name: 'Al-Minshawi', server: 'https://server10.mp3quran.net/minsh/', avatar: '📿', desc: 'Egypt' },
+    { id: 'maher', name: 'Maher Al-Muaiqly', server: 'https://server12.mp3quran.net/maher/', avatar: '🌙', desc: 'Imam of Haram' }
+  ];
+
+  const surahs = [
+    {n:1, a:'الفاتحة', e:'Al-Fatihah', t:'The Opening', v:7, type:'Makki'},
+    {n:2, a:'البقرة', e:'Al-Baqarah', t:'The Cow', v:286, type:'Madani'},
+    {n:3, a:'آل عمران', e:'Ali Imran', t:'Family of Imran', v:200, type:'Madani'},
+    {n:4, a:'النساء', e:'An-Nisa', t:'The Women', v:176, type:'Madani'},
+    {n:5, a:'المائدة', e:"Al-Ma'idah", t:'The Table Spread', v:120, type:'Madani'},
+    {n:6, a:'الأنعام', e:"Al-An'am", t:'The Cattle', v:165, type:'Makki'},
+    {n:7, a:"الأعراف", e:"Al-A'raf", t:'The Heights', v:206, type:'Makki'},
+    {n:8, a:'الأنفال', e:'Al-Anfal', t:'The Spoils of War', v:75, type:'Madani'},
+    {n:9, a:'التوبة', e:'At-Tawbah', t:'The Repentance', v:129, type:'Madani'},
+    {n:10, a:'يونس', e:'Yunus', t:'Jonah', v:109, type:'Makki'},
+    {n:11, a:'هود', e:'Hud', t:'Hud', v:123, type:'Makki'},
+    {n:12, a:'يوسف', e:'Yusuf', t:'Joseph', v:111, type:'Makki'},
+    {n:13, a:'الرعد', e:"Ar-Ra'd", t:'The Thunder', v:43, type:'Madani'},
+    {n:14, a:'إبراهيم', e:'Ibrahim', t:'Abraham', v:52, type:'Makki'},
+    {n:15, a:'الحجر', e:'Al-Hijr', t:'The Rocky Tract', v:99, type:'Makki'},
+    {n:16, a:'النحل', e:'An-Nahl', t:'The Bee', v:128, type:'Makki'},
+    {n:17, a:'الإسراء', e:"Al-Isra", t:'The Night Journey', v:111, type:'Makki'},
+    {n:18, a:'الكهف', e:'Al-Kahf', t:'The Cave', v:110, type:'Makki'},
+    {n:19, a:'مريم', e:'Maryam', t:'Mary', v:98, type:'Makki'},
+    {n:20, a:'طه', e:'Taha', t:'Ta-Ha', v:135, type:'Makki'},
+    {n:21, a:'الأنبياء', e:'Al-Anbiya', t:'The Prophets', v:112, type:'Makki'},
+    {n:22, a:'الحج', e:'Al-Hajj', t:'The Pilgrimage', v:78, type:'Madani'},
+    {n:23, a:'المؤمنون', e:"Al-Mu'minun", t:'The Believers', v:118, type:'Makki'},
+    {n:24, a:'النور', e:'An-Nur', t:'The Light', v:64, type:'Madani'},
+    {n:25, a:'الفرقان', e:'Al-Furqan', t:'The Criterion', v:77, type:'Makki'},
+    {n:26, a:'الشعراء', e:"Ash-Shu'ara", t:'The Poets', v:227, type:'Makki'},
+    {n:27, a:'النمل', e:'An-Naml', t:'The Ant', v:93, type:'Makki'},
+    {n:28, a:'القصص', e:'Al-Qasas', t:'The Stories', v:88, type:'Makki'},
+    {n:29, a:'العنكبوت', e:"Al-'Ankabut", t:'The Spider', v:69, type:'Makki'},
+    {n:30, a:'الروم', e:'Ar-Rum', t:'The Romans', v:60, type:'Makki'},
+    {n:31, a:'لقمان', e:'Luqman', t:'Luqman', v:34, type:'Makki'},
+    {n:32, a:'السجدة', e:'As-Sajdah', t:'The Prostration', v:30, type:'Makki'},
+    {n:33, a:'الأحزاب', e:'Al-Ahzab', t:'The Combined Forces', v:73, type:'Madani'},
+    {n:34, a:'سبأ', e:'Saba', t:'Sheba', v:54, type:'Makki'},
+    {n:35, a:'فاطر', e:'Fatir', t:'The Originator', v:45, type:'Makki'},
+    {n:36, a:'يس', e:'Ya-Sin', t:'Ya-Sin', v:83, type:'Makki'},
+    {n:37, a:'الصافات', e:'As-Saffat', t:'Those Who Set The Ranks', v:182, type:'Makki'},
+    {n:38, a:'ص', e:'Sad', t:'The Letter Sad', v:88, type:'Makki'},
+    {n:39, a:'الزمر', e:'Az-Zumar', t:'The Troops', v:75, type:'Makki'},
+    {n:40, a:'غافر', e:'Ghafir', t:'The Forgiver', v:85, type:'Makki'},
+    {n:41, a:'فصلت', e:'Fussilat', t:'Explained in Detail', v:54, type:'Makki'},
+    {n:42, a:'الشورى', e:'Ash-Shura', t:'The Consultation', v:53, type:'Makki'},
+    {n:43, a:'الزخرف', e:'Az-Zukhruf', t:'The Ornaments of Gold', v:89, type:'Makki'},
+    {n:44, a:'الدخان', e:'Ad-Dukhan', t:'The Smoke', v:59, type:'Makki'},
+    {n:45, a:'الجاثية', e:'Al-Jathiyah', t:'The Crouching', v:37, type:'Makki'},
+    {n:46, a:'الأحقاف', e:'Al-Ahqaf', t:'The Wind-Curved Sandhills', v:35, type:'Makki'},
+    {n:47, a:'محمد', e:'Muhammad', t:'Muhammad', v:38, type:'Madani'},
+    {n:48, a:'الفتح', e:'Al-Fath', t:'The Victory', v:29, type:'Madani'},
+    {n:49, a:'الحجرات', e:'Al-Hujurat', t:'The Rooms', v:18, type:'Madani'},
+    {n:50, a:'ق', e:'Qaf', t:'The Letter Qaf', v:45, type:'Makki'},
+    {n:51, a:'الذاريات', e:'Adh-Dhariyat', t:'The Winnowing Winds', v:60, type:'Makki'},
+    {n:52, a:'الطور', e:'At-Tur', t:'The Mount', v:49, type:'Makki'},
+    {n:53, a:'النجم', e:'An-Najm', t:'The Star', v:62, type:'Makki'},
+    {n:54, a:'القمر', e:'Al-Qamar', t:'The Moon', v:55, type:'Makki'},
+    {n:55, a:'الرحمن', e:'Ar-Rahman', t:'The Beneficent', v:78, type:'Madani'},
+    {n:56, a:'الواقعة', e:"Al-Waqi'ah", t:'The Inevitable', v:96, type:'Makki'},
+    {n:57, a:'الحديد', e:'Al-Hadid', t:'The Iron', v:29, type:'Madani'},
+    {n:58, a:'المجادلة', e:'Al-Mujadila', t:'The Pleading Woman', v:22, type:'Madani'},
+    {n:59, a:'الحشر', e:'Al-Hashr', t:'The Exile', v:24, type:'Madani'},
+    {n:60, a:'الممتحنة', e:'Al-Mumtahanah', t:'She That Is To Be Examined', v:13, type:'Madani'},
+    {n:61, a:'الصف', e:'As-Saf', t:'The Ranks', v:14, type:'Madani'},
+    {n:62, a:'الجمعة', e:'Al-Jumuah', t:'The Congregation', v:11, type:'Madani'},
+    {n:63, a:'المنافقون', e:'Al-Munafiqun', t:'The Hypocrites', v:11, type:'Madani'},
+    {n:64, a:'التغابن', e:'At-Taghabun', t:'The Mutual Disillusion', v:18, type:'Madani'},
+    {n:65, a:'الطلاق', e:'At-Talaq', t:'The Divorce', v:12, type:'Madani'},
+    {n:66, a:'التحريم', e:'At-Tahrim', t:'The Prohibition', v:12, type:'Madani'},
+    {n:67, a:'الملك', e:'Al-Mulk', t:'The Sovereignty', v:30, type:'Makki'},
+    {n:68, a:'القلم', e:'Al-Qalam', t:'The Pen', v:52, type:'Makki'},
+    {n:69, a:'الحاقة', e:'Al-Haqqah', t:'The Reality', v:52, type:'Makki'},
+    {n:70, a:'المعارج', e:"Al-Ma'arij", t:'The Ascending Stairways', v:44, type:'Makki'},
+    {n:71, a:'نوح', e:'Nuh', t:'Noah', v:28, type:'Makki'},
+    {n:72, a:'الجن', e:'Al-Jinn', t:'The Jinn', v:28, type:'Makki'},
+    {n:73, a:'المزمل', e:'Al-Muzzammil', t:'The Enshrouded One', v:20, type:'Makki'},
+    {n:74, a:'المدثر', e:'Al-Muddaththir', t:'The Cloaked One', v:56, type:'Makki'},
+    {n:75, a:'القيامة', e:'Al-Qiyamah', t:'The Resurrection', v:40, type:'Makki'},
+    {n:76, a:'الإنسان', e:'Al-Insan', t:'The Man', v:31, type:'Madani'},
+    {n:77, a:'المرسلات', e:'Al-Mursalat', t:'The Emissaries', v:50, type:'Makki'},
+    {n:78, a:'النبأ', e:'An-Naba', t:'The Tidings', v:40, type:'Makki'},
+    {n:79, a:'النازعات', e:"An-Nazi'at", t:'Those Who Drag Forth', v:46, type:'Makki'},
+    {n:80, a:'عبس', e:'Abasa', t:'He Frowned', v:42, type:'Makki'},
+    {n:81, a:'التكوير', e:'At-Takwir', t:'The Overthrowing', v:29, type:'Makki'},
+    {n:82, a:'الإنفطار', e:'Al-Infitar', t:'The Cleaving', v:19, type:'Makki'},
+    {n:83, a:'المطففين', e:'Al-Mutaffifin', t:'The Defrauding', v:36, type:'Makki'},
+    {n:84, a:'الإنشقاق', e:'Al-Inshiqaq', t:'The Sundering', v:25, type:'Makki'},
+    {n:85, a:'البروج', e:'Al-Buruj', t:'The Mansions of the Stars', v:22, type:'Makki'},
+    {n:86, a:'الطارق', e:'At-Tariq', t:'The Nightcomer', v:17, type:'Makki'},
+    {n:87, a:'الأعلى', e:"Al-A'la", t:'The Most High', v:19, type:'Makki'},
+    {n:88, a:'الغاشية', e:'Al-Ghashiyah', t:'The Overwhelming', v:26, type:'Makki'},
+    {n:89, a:'الفجر', e:'Al-Fajr', t:'The Dawn', v:30, type:'Makki'},
+    {n:90, a:'البلد', e:'Al-Balad', t:'The City', v:20, type:'Makki'},
+    {n:91, a:'الشمس', e:'Ash-Shams', t:'The Sun', v:15, type:'Makki'},
+    {n:92, a:'الليل', e:'Al-Layl', t:'The Night', v:21, type:'Makki'},
+    {n:93, a:'الضحى', e:'Ad-Duha', t:'The Morning Hours', v:11, type:'Makki'},
+    {n:94, a:'الشرح', e:'Ash-Sharh', t:'The Relief', v:8, type:'Makki'},
+    {n:95, a:'التين', e:'At-Tin', t:'The Fig', v:8, type:'Makki'},
+    {n:96, a:'العلق', e:"Al-'Alaq", t:'The Clot', v:19, type:'Makki'},
+    {n:97, a:'القدر', e:'Al-Qadr', t:'The Power', v:5, type:'Makki'},
+    {n:98, a:'البينة', e:'Al-Bayyinah', t:'The Clear Proof', v:8, type:'Madani'},
+    {n:99, a:'الزلزلة', e:'Az-Zalzalah', t:'The Earthquake', v:8, type:'Madani'},
+    {n:100, a:'العاديات', e:"Al-'Adiyat", t:'The Courser', v:11, type:'Makki'},
+    {n:101, a:'القارعة', e:"Al-Qari'ah", t:'The Calamity', v:11, type:'Makki'},
+    {n:102, a:'التكاثر', e:'At-Takathur', t:'The Rivalry in World Increase', v:8, type:'Makki'},
+    {n:103, a:'العصر', e:'Al-Asr', t:'The Declining Day', v:3, type:'Makki'},
+    {n:104, a:'الهمزة', e:'Al-Humazah', t:'The Traducer', v:9, type:'Makki'},
+    {n:105, a:'الفيل', e:'Al-Fil', t:'The Elephant', v:5, type:'Makki'},
+    {n:106, a:'قريش', e:'Quraysh', t:'Quraysh', v:4, type:'Makki'},
+    {n:107, a:'الماعون', e:"Al-Ma'un", t:'The Small Kindness', v:7, type:'Makki'},
+    {n:108, a:'الكوثر', e:'Al-Kawthar', t:'The Abundance', v:3, type:'Makki'},
+    {n:109, a:'الكافرون', e:'Al-Kafirun', t:'The Disbelievers', v:6, type:'Makki'},
+    {n:110, a:'النصر', e:'An-Nasr', t:'The Divine Support', v:3, type:'Madani'},
+    {n:111, a:'المسد', e:'Al-Masad', t:'The Palm Fibre', v:5, type:'Makki'},
+    {n:112, a:'الإخلاص', e:'Al-Ikhlas', t:'The Sincerity', v:4, type:'Makki'},
+    {n:113, a:'الفلق', e:'Al-Falaq', t:'The Daybreak', v:5, type:'Makki'},
+    {n:114, a:'الناس', e:'An-Nas', t:'Mankind', v:6, type:'Makki'}
+  ];
+
+  // ─── State ───
+  let currentReciter = reciters[0];
+  let currentSurah = null;
+  let isPlaying = false;
+  let favourites = JSON.parse(localStorage.getItem('quran_favs') || '[]');
+  let lastPlayed = JSON.parse(localStorage.getItem('quran_last') || 'null');
+
+  const audio = document.getElementById('audio');
+  const player = document.getElementById('player');
+  const btnPlay = document.getElementById('btn-play');
+  const iconPlay = document.getElementById('icon-play');
+  const iconPause = document.getElementById('icon-pause');
+  const progressWrap = document.getElementById('progressWrap');
+  const progressFill = document.getElementById('progressFill');
+  const curTimeEl = document.getElementById('curTime');
+  const durTimeEl = document.getElementById('durTime');
+  const btnFav = document.getElementById('btn-fav');
+
+  // ─── Helpers ───
+  const pad = n => String(n).padStart(3, '0');
+  const fmtTime = s => { if(!isFinite(s)) return '0:00'; const m=Math.floor(s/60); const sec=Math.floor(s%60); return `${m}:${sec.toString().padStart(2,'0')}`; };
+  const getUrl = (rec, surah) => `${rec.server}${pad(surah.n)}.mp3`;
+
+  // ─── Render Reciters ───
+  const recitersEl = document.getElementById('reciters');
+  function renderReciters() {
+    recitersEl.innerHTML = reciters.map(r => `
+      <div class="reciter ${r.id===currentReciter.id?'active':''}" data-id="${r.id}" onclick="selectReciter('${r.id}')">
+        <div class="reciter-avatar">${r.avatar}</div>
+        <div class="reciter-name">${r.name}</div>
+        <div class="reciter-desc">${r.desc}</div>
+      </div>
+    `).join('');
+  }
+  window.selectReciter = id => {
+    currentReciter = reciters.find(r => r.id === id);
+    renderReciters();
+    if (currentSurah) loadSurah(currentSurah, false);
+    saveLast();
+  };
+
+  // ─── Render Surahs ───
+  const surahList = document.getElementById('surahList');
+  const empty = document.getElementById('empty');
+  const listTitle = document.getElementById('list-title');
+
+  function renderSurahs(list) {
+    if (!list.length) { surahList.innerHTML=''; empty.style.display='block'; return; }
+    empty.style.display='none';
+    surahList.innerHTML = list.map(s => `
+      <div class="surah-card ${currentSurah && currentSurah.n===s.n && isPlaying?'playing':''}" onclick="playSurah(${s.n})">
+        <div class="surah-num">${s.n}</div>
+        <div class="surah-info">
+          <h3>${s.e} <span style="font-size:0.75rem;color:var(--text-dim);font-weight:400">— ${s.t}</span></h3>
+          <p>${s.type} · ${s.v} verses</p>
+        </div>
+        <div class="surah-arabic">${s.a}</div>
+        <div class="play-icon">${currentSurah && currentSurah.n===s.n && isPlaying?'⏸':'▶'}</div>
+      </div>
+    `).join('');
+  }
+
+  window.playSurah = n => {
+    const s = surahs.find(x => x.n === n);
+    if (!s) return;
+    if (currentSurah && currentSurah.n === s.n && isPlaying) {
+      togglePlay(); return;
+    }
+    loadSurah(s, true);
+  };
+
+  function loadSurah(s, autoplay) {
+    currentSurah = s;
+    audio.src = getUrl(currentReciter, s);
+    audio.load();
+    if (autoplay) {
+      audio.play().then(() => { isPlaying = true; updateUI(); }).catch(()=>{});
+    } else {
+      isPlaying = false; updateUI();
+    }
+    saveLast();
+    renderSurahs(filteredSurahs);
+  }
+
+  function togglePlay() {
+    if (!audio.src) return;
+    if (audio.paused) { audio.play(); isPlaying = true; }
+    else { audio.pause(); isPlaying = false; }
+    updateUI();
+  }
+
+  function updateUI() {
+    player.classList.toggle('open', !!currentSurah);
+    iconPlay.style.display = isPlaying ? 'none' : 'block';
+    iconPause.style.display = isPlaying ? 'block' : 'none';
+    document.getElementById('p-title').textContent = currentSurah ? `${currentSurah.n}. ${currentSurah.e} (${currentSurah.a})` : 'Select a surah';
+    document.getElementById('p-reciter').textContent = currentReciter ? currentReciter.name : '—';
+    updateFavBtn();
+    renderSurahs(filteredSurahs);
+  }
+
+  // ─── Search ───
+  let filteredSurahs = [...surahs];
+  document.getElementById('search').addEventListener('input', e => {
+    const q = e.target.value.toLowerCase();
+    filteredSurahs = surahs.filter(s => s.e.toLowerCase().includes(q) || s.t.toLowerCase().includes(q) || s.a.includes(q) || String(s.n).includes(q));
+    renderSurahs(filteredSurahs);
+  });
+
+  // ─── Player Controls ───
+  btnPlay.addEventListener('click', togglePlay);
+  document.getElementById('btn-prev').addEventListener('click', () => {
+    if (!currentSurah) return;
+    const idx = surahs.findIndex(s => s.n === currentSurah.n);
+    if (idx > 0) loadSurah(surahs[idx-1], true);
+  });
+  document.getElementById('btn-next').addEventListener('click', () => {
+    if (!currentSurah) return;
+    const idx = surahs.findIndex(s => s.n === currentSurah.n);
+    if (idx < surahs.length-1) loadSurah(surahs[idx+1], true);
+  });
+
+  // ─── Progress ───
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    progressFill.style.width = pct + '%';
+    curTimeEl.textContent = fmtTime(audio.currentTime);
+    durTimeEl.textContent = fmtTime(audio.duration);
+  });
+  audio.addEventListener('ended', () => {
+    const idx = surahs.findIndex(s => s.n === currentSurah.n);
+    if (idx < surahs.length-1) loadSurah(surahs[idx+1], true);
+    else { isPlaying = false; updateUI(); }
+  });
+  progressWrap.addEventListener('click', e => {
+    const rect = progressWrap.getBoundingClientRect();
+    const pct = (e.clientX - rect.left) / rect.width;
+    if (audio.duration) audio.currentTime = pct * audio.duration;
+  });
+
+  // ─── Volume ───
+  document.getElementById('volume').addEventListener('input', e => { audio.volume = e.target.value; });
+
+  // ─── Favourites ───
+  function isFav() { return currentSurah && favourites.some(f => f.n===currentSurah.n && f.reciter===currentReciter.id); }
+  function updateFavBtn() { btnFav.classList.toggle('active', isFav()); }
+  btnFav.addEventListener('click', () => {
+    if (!currentSurah) return;
+    const key = { n: currentSurah.n, reciter: currentReciter.id };
+    const idx = favourites.findIndex(f => f.n===key.n && f.reciter===key.reciter);
+    if (idx > -1) favourites.splice(idx,1); else favourites.push(key);
+    localStorage.setItem('quran_favs', JSON.stringify(favourites));
+    updateFavBtn();
+  });
+
+  // ─── Persistence ───
+  function saveLast() {
+    if (!currentSurah) return;
+    localStorage.setItem('quran_last', JSON.stringify({ n: currentSurah.n, reciter: currentReciter.id, time: audio.currentTime || 0 }));
+  }
+  audio.addEventListener('timeupdate', () => { if (audio.currentTime % 5 < 1) saveLast(); });
+
+  function restoreLast() {
+    if (!lastPlayed) return;
+    const s = surahs.find(x => x.n === lastPlayed.n);
+    const r = reciters.find(x => x.id === lastPlayed.reciter);
+    if (s && r) {
+      currentReciter = r;
+      renderReciters();
+      loadSurah(s, false);
+      if (lastPlayed.time) audio.currentTime = lastPlayed.time;
+    }
+  }
+
+  // ─── Init ───
+  renderReciters();
+  renderSurahs(surahs);
+  restoreLast();
+</script>
+</body>
+</html>
